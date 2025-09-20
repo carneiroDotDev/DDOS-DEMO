@@ -1,0 +1,14 @@
+# DDoS Demo Requirements
+# This file is for users who prefer pip over uv
+
+# Core dependencies (all built-in to Python 3.8+)
+# No external dependencies required for the main functionality
+
+# Optional: For enhanced monitoring (if you want to extend the monitor.py)
+requests>=2.25.1
+
+# Development dependencies (optional)
+# pytest>=6.0.0
+# black>=21.0.0
+# flake8>=3.8.0
+# mypy>=0.800

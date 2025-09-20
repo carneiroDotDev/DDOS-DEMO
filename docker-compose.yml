@@ -1,0 +1,74 @@
+version: '3.8'
+
+services:
+  # Vulnerable target server
+  vulnerable-server:
+    build: .
+    container_name: ddos-demo-target
+    ports:
+      - "8080:8080"
+    environment:
+      - PYTHONUNBUFFERED=1
+    restart: unless-stopped
+    networks:
+      - ddos-demo-network
+    # Resource limits to make it easier to overwhelm - VERY LOW for quick crash
+    deploy:
+      resources:
+        limits:
+          cpus: '0.1'      # Limit to 0.1 CPU cores (very low!)
+          memory: 64M      # Limit to only 64MB RAM (very low!)
+        reservations:
+          cpus: '0.05'
+          memory: 16M
+    healthcheck:
+      test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://localhost:8080/stats')"]
+      interval: 30s
+      timeout: 10s
+      retries: 3
+      start_period: 10s
+
+  # Optional: Monitoring container to observe the attack
+  monitoring:
+    image: python:3.11-slim
+    container_name: ddos-demo-monitor
+    depends_on:
+      - vulnerable-server
+    networks:
+      - ddos-demo-network
+    volumes:
+      - ./monitor.py:/app/monitor.py
+    working_dir: /app
+    command: >
+      sh -c "
+        apt-get update && apt-get install -y curl &&
+        python monitor.py
+      "
+    restart: unless-stopped
+    profiles:
+      - monitoring  # Only start if --profile monitoring is used
+
+networks:
+  ddos-demo-network:
+    driver: bridge
+    name: ddos-demo-network
+
+# To use this docker-compose file:
+#
+# 1. Start only the vulnerable server:
+#    docker-compose up vulnerable-server
+#
+# 2. Start with monitoring:
+#    docker-compose --profile monitoring up
+#
+# 3. Build and start in detached mode:
+#    docker-compose up -d
+#
+# 4. Scale the vulnerable server (for testing):
+#    docker-compose up --scale vulnerable-server=2
+#
+# 5. Stop all services:
+#    docker-compose down
+#
+# 6. Remove all containers and networks:
+#    docker-compose down --volumes --remove-orphans
